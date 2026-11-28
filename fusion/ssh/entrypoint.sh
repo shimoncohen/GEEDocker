@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 ASSET_ROOT="/gevol/fusion/assets"
 SOURCE_VOLUME="/gevol/fusion/src"

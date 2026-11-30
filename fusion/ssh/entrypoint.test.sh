@@ -66,7 +66,7 @@ reset() {
     return 0
 }
 
-# Command names logged so far, ssh-keygen excluded (a later change may add it).
+# Command names logged so far. ssh-keygen is left out: host-key setup is not part of the start sequence these cases check.
 called() { cut -d' ' -f1 "$LOG" | grep -v '^ssh-keygen$' | tr '\n' ' ' || true; }
 
 in_order() {

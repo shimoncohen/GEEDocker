@@ -129,6 +129,10 @@ jobs:
             # The "none" method makes sshd list every login method it would accept.
             offered=$(ssh "${opts[@]}" -o PreferredAuthentications=none root@127.0.0.1 true 2>&1 || true)
             [[ "$offered" == *"Permission denied (publickey)."* ]] || { echo "::error::expected key-only login, got: $offered"; exit 1; }
+            # A restart finds the asset root from the first start and takes the --fixmasterhost path instead.
+            docker restart smoke
+            for _ in $(seq 30); do ssh-keyscan -p 30022 127.0.0.1 >/dev/null 2>&1 && break; sleep 2; done
+            ssh "${opts[@]}" -i "$secrets/key" root@127.0.0.1 true || { echo "::error::key login failed after restart"; docker logs smoke; exit 1; }
           fi
           docker rm -f smoke
 

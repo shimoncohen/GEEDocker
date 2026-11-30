@@ -104,7 +104,7 @@ cd fusion/ssh
 bash run.sh --authorized_keys ~/.ssh/id_ed25519.pub
 ```
 Log in as root with that key on `127.0.0.1:30022` (`ssh -p 30022 root@127.0.0.1`). Password login is disabled.\
-The container runs without `--privileged`. The port is bound to localhost only; to reach it from another machine, tunnel through the docker host:
+The container runs without `--privileged`; it gets only `--cap-add DAC_READ_SEARCH`, which Fusion's asset-root setup needs. The port is bound to localhost only; to reach it from another machine, tunnel through the docker host:
 ```sh
 ssh -L 30022:127.0.0.1:30022 <user>@<docker-host>
 ssh -p 30022 root@127.0.0.1

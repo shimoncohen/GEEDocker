@@ -4,21 +4,8 @@
 BUILD_TAG=""
 BUILD_TAG_STRING=""
 
-# Loop through arguments and process them
-# Taken from: https://pretzelhands.com/posts/command-line-flags
-for arg in "$@"; do
-    case $arg in
-    --tag=*)
-        BUILD_TAG="${arg#*=}"
-        shift # Remove
-        ;;
-    --tag)
-        BUILD_TAG="$2"
-        shift # Remove
-        shift
-        ;;
-    esac
-done
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/args.sh"
+parse_args tag:BUILD_TAG:value -- "$@"
 
 # Check if a build tag was given
 if [ -n "$BUILD_TAG" ]; then

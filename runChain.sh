@@ -4,7 +4,7 @@ function runIfImageDoesNotExists {
 
     local IMAGE_NAME=$1
     # Check if image does not exists
-    if [[ "$(docker images -q $IMAGE_NAME 2>/dev/null)" == "" ]]; then
+    if [[ "$(docker images -q "$IMAGE_NAME" 2>/dev/null)" == "" ]]; then
         # Run given command
         "${@:2}"
     fi
@@ -16,29 +16,9 @@ BUILD_TAG_STRING=""
 SHOULD_TEST=0
 INSTALL_TUTORIAL=0
 
-# Loop through arguments and process them
-# Taken from: https://pretzelhands.com/posts/command-line-flags
-for arg in "$@"; do
-    case $arg in
-    --tag=*)
-        BUILD_TAG="${arg#*=}"
-        shift # Remove
-        ;;
-    --tag)
-        BUILD_TAG="$2"
-        shift # Remove
-        shift
-        ;;
-    --test)
-        SHOULD_TEST=1
-        shift # Remove --test from processing
-        ;;
-    --tutorial)
-        INSTALL_TUTORIAL=1
-        shift # Remove --tutorial from processing
-        ;;
-    esac
-done
+# Must be sourced before the first cd below: the path is relative to this script.
+source "$(dirname "${BASH_SOURCE[0]}")/lib/args.sh"
+parse_args tag:BUILD_TAG:value test:SHOULD_TEST:bool tutorial:INSTALL_TUTORIAL:bool -- "$@"
 
 # Check if a build tag was given
 if [ -n "$BUILD_TAG" ]; then

@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 ASSET_ROOT="/gevol/fusion/assets"
 SOURCE_VOLUME="/gevol/fusion/src"
@@ -38,4 +39,5 @@ fi
 /etc/init.d/gefusion start
 
 # Activate SSH
+ssh-keygen -A
 /usr/sbin/sshd -D

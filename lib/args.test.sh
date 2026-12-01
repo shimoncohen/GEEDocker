@@ -94,14 +94,14 @@ wire() {
     OUT=$(cd "$TMP/cwd" && PATH="$TMP/stubs:$PATH" bash "$ROOT/$script" "$@" 2>/dev/null) || RC=$?
 }
 
-# Backgrounded docker runs after the script returns: wait for its log line, never a fixed sleep.
+# Backgrounded calls run after the script returns: wait for the last one's log line, never a fixed sleep.
 wait_for_call() {
     local i
     for i in $(seq 1 100); do
-        grep -q '^CALL-docker$' "$LOG" && return 0
+        grep -qx -- "${2:-CALL-docker}" "$LOG" && return 0
         sleep 0.1
     done
-    fail "$1: no docker call within 10s"
+    fail "$1: no ${2:-CALL-docker} call within 10s"
 }
 
 # check_log <name> <expected lines...>: the whole stub log, one line per argument.
@@ -138,31 +138,32 @@ echo secret >"$PW"
 
 # fusion/run.sh
 wire fusion/run.sh --entrypoint --gevol="$G"
-check_log "fusion entrypoint, gevol with a space" CALL-xhost +local:root CALL-docker run --rm -it --entrypoint /bin/bash \
-    --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" --name fusioncontainer geefusion:v1
+check_log "fusion entrypoint, gevol with a space" CALL-xhost CALL-xhost +si:localuser:root CALL-docker run --rm -it --entrypoint /bin/bash \
+    --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" --name fusioncontainer geefusion:v1 CALL-xhost -si:localuser:root
 wire fusion/run.sh --gevol "$G" --entrypoint=1
-wait_for_call "fusion background"
-check_log "fusion background, space form, --entrypoint=1 ignored" CALL-xhost +local:root CALL-docker run --rm \
-    --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" --name fusioncontainer geefusion:v1
+wait_for_call "fusion background" -si:localuser:root
+check_log "fusion background, space form, --entrypoint=1 ignored" CALL-xhost CALL-xhost +si:localuser:root CALL-docker run --rm \
+    --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" --name fusioncontainer geefusion:v1 CALL-xhost -si:localuser:root
 wire fusion/run.sh --gevol=/nonexistent-parent/x
-check_exit "fusion missing-parent gevol" "No such path /nonexistent-parent/x" CALL-xhost +local:root
+check_exit "fusion missing-parent gevol" "No such path /nonexistent-parent/x"
 wire fusion/run.sh --gevol=
-check_exit "fusion empty gevol" "No such path " CALL-xhost +local:root
+check_exit "fusion empty gevol" "No such path "
 wire fusion/run.sh --gevol
-check_exit "fusion trailing --gevol" "No such path " CALL-xhost +local:root
+check_exit "fusion trailing --gevol" "No such path "
 
 # fusion/tutorial/run.sh
 wire fusion/tutorial/run.sh --entrypoint --gevol "$G" --tutorial_volume="$TUT"
-check_log "tutorial entrypoint, spaces in both volumes" CALL-xhost +local:root CALL-docker run --rm -it --entrypoint /bin/bash \
+check_log "tutorial entrypoint, spaces in both volumes" CALL-xhost CALL-xhost +si:localuser:root CALL-docker run --rm -it --entrypoint /bin/bash \
     --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" \
-    -v "$TUT:/opt/google/share/tutorials/fusion" --name fusioncontainer fusiontutorial:v1
+    -v "$TUT:/opt/google/share/tutorials/fusion" --name fusioncontainer fusiontutorial:v1 CALL-xhost -si:localuser:root
 wire fusion/tutorial/run.sh --tutorial_volume "$TUT" --gevol="$G"
-wait_for_call "tutorial background"
-check_log "tutorial background" CALL-xhost +local:root CALL-docker run --rm -d \
+wait_for_call "tutorial background" -si:localuser:root
+check_log "tutorial background" CALL-xhost CALL-xhost +si:localuser:root CALL-docker run --rm -d \
     --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" \
-    -v "$TUT:/opt/google/share/tutorials/fusion" --name fusioncontainer fusiontutorial:v1
+    -v "$TUT:/opt/google/share/tutorials/fusion" --name fusioncontainer fusiontutorial:v1 \
+    CALL-docker wait "" CALL-xhost -si:localuser:root
 wire fusion/tutorial/run.sh --gevol="$G" --tutorial_volume=/nonexistent-parent/x
-check_exit "tutorial missing-parent tutorial_volume" "No such path /nonexistent-parent/x" CALL-xhost +local:root
+check_exit "tutorial missing-parent tutorial_volume" "No such path /nonexistent-parent/x"
 
 # fusion/ssh/run.sh
 wire fusion/ssh/run.sh --entrypoint --gevol="$G" --authorized_keys "$KEYS"
@@ -179,12 +180,12 @@ check_exit "ssh missing-parent gevol" "No such path /nonexistent-parent/x"
 # server/run.sh (gevol has data/, so one docker call)
 wire server/run.sh --gevol "$TMP/g2" --admin_password_file="$PW" --host h1 --entrypoint
 check_log "server entrypoint and host" CALL-docker run --entrypoint /bin/bash -it -h h1 \
-    -v "$TMP/g2/server:/gevol/server" -v /tmp/.X11-unix:/tmp/.X11-unix \
+    -v "$TMP/g2/server:/gevol/server" \
     -v "$PW:/run/secrets/gee_admin_password:ro" -v "$TMP/g2/data:/var/opt/google/pgsql/data" \
     --name servercontainer -p 127.0.0.1:8081:80 geeserver:v1
 wire server/run.sh --gevol="$TMP/g2" --admin_password_file "$PW" --entrypoint=1
 check_log "server detached, --entrypoint=1 ignored, no host" CALL-docker run -d \
-    -v "$TMP/g2/server:/gevol/server" -v /tmp/.X11-unix:/tmp/.X11-unix \
+    -v "$TMP/g2/server:/gevol/server" \
     -v "$PW:/run/secrets/gee_admin_password:ro" -v "$TMP/g2/data:/var/opt/google/pgsql/data" \
     --name servercontainer -p 127.0.0.1:8081:80 geeserver:v1
 wire server/run.sh --gevol=/nonexistent-parent/x --admin_password_file="$PW"

@@ -146,5 +146,6 @@ bash removeContainer.sh <container_name>
 * GEE commit: `geeBuild/gee-commits.txt`, from `git ls-remote https://github.com/google/earthenterprise.git "refs/tags/<tag>^{}"`
 * Python versions: `geeBuild/requirements-pip.txt` and `geeBuild/requirements.txt`, from the versions pip installs in a container from the new base
 * PyPI sha256: the same two files, from `https://pypi.org/pypi/<name>/<version>/json` (`urls[].digests.sha256`)
-* apt versions: the five Dockerfiles and the git-lfs `RUN`, from `dpkg-query -W -f='${Package}=${Version}\n'` inside a container from the new base
+* git-lfs: `ARG GIT_LFS_VERSION` and `ARG GIT_LFS_SHA256` in `geeBuild/Dockerfile`, the sha256 of `git-lfs-linux-amd64-v<version>.tar.gz` from the release's `sha256sums.asc`
+* apt versions: the five Dockerfiles, from `dpkg-query -W -f='${Package}=${Version}\n'` inside a container from the new base
 * Base image digest: `ARG UBUNTU_IMAGE` (the index digest of the tag)

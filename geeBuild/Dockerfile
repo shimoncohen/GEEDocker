@@ -72,14 +72,9 @@ WORKDIR /opt/myapp/earthenterprise
 # RUN git pull
 
 # Download git-lfs
-RUN apt-get update && apt-get -y install --no-install-recommends apt-transport-https=1.2.35 && \
-    mkdir -p /etc/apt/keyrings && \
-    curl -fsSL https://packagecloud.io/github/git-lfs/gpgkey -o /tmp/git-lfs.key && \
-    echo "cae1519c7874bbfce6aada3cc29ffd444ce3e1ad14d8c56d2f6d98d2753d2cd6  /tmp/git-lfs.key" | sha256sum -c - && \
-    gpg --dearmor -o /etc/apt/keyrings/github_git-lfs-archive-keyring.gpg /tmp/git-lfs.key && \
-    chmod 0644 /etc/apt/keyrings/github_git-lfs-archive-keyring.gpg && rm /tmp/git-lfs.key && \
-    echo "deb [signed-by=/etc/apt/keyrings/github_git-lfs-archive-keyring.gpg] https://packagecloud.io/github/git-lfs/ubuntu/ xenial main" > /etc/apt/sources.list.d/github_git-lfs.list && \
-    apt-get update && apt-get -y install --no-install-recommends git-lfs=3.2.0
+ARG GIT_LFS_VERSION=3.8.1
+ARG GIT_LFS_SHA256=e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a354b75
+RUN curl -fsSL -o /tmp/git-lfs.tar.gz "https://github.com/git-lfs/git-lfs/releases/download/v${GIT_LFS_VERSION}/git-lfs-linux-amd64-v${GIT_LFS_VERSION}.tar.gz" && echo "${GIT_LFS_SHA256}  /tmp/git-lfs.tar.gz" > /tmp/git-lfs.sha256 && sha256sum -c /tmp/git-lfs.sha256 && tar -xzf /tmp/git-lfs.tar.gz -C /tmp && install -m 0755 /tmp/git-lfs-${GIT_LFS_VERSION}/git-lfs /usr/local/bin/git-lfs && git lfs install --system --skip-repo && rm -rf /tmp/git-lfs.tar.gz /tmp/git-lfs.sha256 /tmp/git-lfs-${GIT_LFS_VERSION}
 
 # Download additional files using git-lfs
 RUN git lfs pull

@@ -182,12 +182,12 @@ wire server/run.sh --gevol "$TMP/g2" --admin_password_file="$PW" --host h1 --ent
 check_log "server entrypoint and host" CALL-docker run --entrypoint /bin/bash -it -h h1 \
     -v "$TMP/g2/server:/gevol/server" \
     -v "$PW:/run/secrets/gee_admin_password:ro" -v "$TMP/g2/data:/var/opt/google/pgsql/data" \
-    --name servercontainer -p 8081:80 geeserver:v1
+    --name servercontainer -p 127.0.0.1:8081:80 geeserver:v1
 wire server/run.sh --gevol="$TMP/g2" --admin_password_file "$PW" --entrypoint=1
 check_log "server detached, --entrypoint=1 ignored, no host" CALL-docker run -d \
     -v "$TMP/g2/server:/gevol/server" \
     -v "$PW:/run/secrets/gee_admin_password:ro" -v "$TMP/g2/data:/var/opt/google/pgsql/data" \
-    --name servercontainer -p 8081:80 geeserver:v1
+    --name servercontainer -p 127.0.0.1:8081:80 geeserver:v1
 wire server/run.sh --gevol=/nonexistent-parent/x --admin_password_file="$PW"
 check_exit "server missing-parent gevol" "No such path /nonexistent-parent/x"
 

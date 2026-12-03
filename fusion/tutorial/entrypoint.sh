@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 ASSET_ROOT="/opt/google/share/tutorials/fusion/assets"
 TUTORIAL_SOURCE_VOLUME="/opt/google/share/tutorials/fusion/src"
@@ -32,7 +33,8 @@ fi
 cp /download_tutorial.sh $TUTORIAL_SOURCE_VOLUME/download_tutorial.sh
 
 # Download tutorial files if not already installed
-bash $TUTORIAL_SOURCE_VOLUME/download_tutorial.sh
+# -e: the script ends with a chown, so its own exit status hides a failed download.
+bash -e $TUTORIAL_SOURCE_VOLUME/download_tutorial.sh
 
 # Start fusion service
 /etc/init.d/gefusion start

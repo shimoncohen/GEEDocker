@@ -139,12 +139,8 @@ jobs:
             echo "::endgroup::"
             # Any live process that is not one of this image's own infrastructure processes.
             gefusion_up() { docker top smoke -eo pid,args | awk 'NR>1 {$1=""; sub(/^ +/,""); print}' | grep -Ev '^(bash /entrypoint\.sh|/usr/sbin/sshd|sshd:|sleep )|<defunct>' | grep -q .; }
-            gefusion_diag() {
-              docker top smoke -eo pid,user,args || echo "docker top failed (exit $?)"
-              local rc=0 out
-              out=$(ssh "${opts[@]}" -i "$secrets/key" root@127.0.0.1 /etc/init.d/gefusion status 2>&1) || rc=$?
-              echo "gefusion status exit $rc:"; echo "$out"
-            }
+            # Not `gefusion status`: without CAP_SYS_PTRACE it reports gefusionuser's daemons as not running.
+            gefusion_diag() { docker top smoke -eo pid,user,args || echo "docker top failed (exit $?)"; }
             for _ in $(seq 30); do ssh-keyscan -p 30022 127.0.0.1 >/dev/null 2>&1 && break; sleep 2; done
             ssh "${opts[@]}" -i "$secrets/key" root@127.0.0.1 true || { echo "::error::key login failed"; docker logs smoke; exit 1; }
             up=false
@@ -160,6 +156,10 @@ jobs:
             docker restart smoke
             for _ in $(seq 30); do ssh-keyscan -p 30022 127.0.0.1 >/dev/null 2>&1 && break; sleep 2; done
             ssh "${opts[@]}" -i "$secrets/key" root@127.0.0.1 true || { echo "::error::key login failed after restart"; docker logs smoke; exit 1; }
+            start=$SECONDS
+            docker stop -t 30 smoke >/dev/null
+            [ $((SECONDS - start)) -lt 10 ] || { echo "::error::docker stop took $((SECONDS - start))s, so the entrypoint did not handle SIGTERM"; docker logs smoke; exit 1; }
+            docker logs smoke 2>&1 | grep -q '^Stopping fusion service$' || { echo "::error::entrypoint did not stop fusion on SIGTERM"; docker logs smoke; exit 1; }
           fi
           docker rm -f smoke
 

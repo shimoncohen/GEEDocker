@@ -23,14 +23,15 @@ KEYS="$ROOT/keys"
 export ROOT LOG
 
 # A renamed path would make the rewrite a no-op and the harness test nothing.
-for p in /gevol/ /root/.ssh /opt/google/bin/ /etc/init.d/gefusion /usr/sbin/sshd; do
+for p in /gevol/ /root/.ssh /opt/google/bin/ /etc/init.d/gefusion /usr/sbin/sshd /var/opt/google/run/; do
     grep -q -F "$p" "$SRC" || { echo "FAIL: $p not found in $SRC"; exit 1; }
 done
 sed -e "s|/gevol/|$ROOT/gevol/|g" \
     -e "s|/root/.ssh|$ROOT/root/.ssh|g" \
     -e "s|/opt/google/bin/|$ROOT/opt/google/bin/|g" \
     -e "s|/etc/init.d/gefusion|$ROOT/etc/init.d/gefusion|g" \
-    -e "s|/usr/sbin/sshd|$ROOT/usr/sbin/sshd|g" "$SRC" >"$COPY"
+    -e "s|/usr/sbin/sshd|$ROOT/usr/sbin/sshd|g" \
+    -e "s|/var/opt/google/run/|$ROOT/run/|g" "$SRC" >"$COPY"
 
 mkdir -p "$ROOT/bin" "$ROOT/opt/google/bin" "$ROOT/etc/init.d" "$ROOT/usr/sbin"
 cat >"$ROOT/stub" <<'EOF'
@@ -114,6 +115,15 @@ for k in missing empty; do
 done
 export AUTHORIZED_KEYS_FILE="$KEYS"
 
+# Stand-ins for the two daemons: each writes its pid file and logs when SIGTERM stops it.
+mkdir -p "$ROOT/run"
+daemons=()
+for name in gesystemmanager geresourceprovider; do
+    bash -c 'trap "echo \"$1 stopped\" >> \"$LOG\"; exit 0" TERM; while :; do sleep 0.05; done' _ "$name" &
+    daemons+=($!)
+    echo $! >"$ROOT/run/$name.pid"
+done
+
 # No timeout wrapper: $! must be the entrypoint's own pid so the signal reaches only it.
 reset none
 STUB_BLOCK=sshd bash "$COPY" >/dev/null 2>&1 &
@@ -124,18 +134,22 @@ for _ in $(seq 200); do
 done
 [ -e "$ROOT/started" ] || fail "SIGTERM: sshd stub never started"
 kill -TERM "$epid"
-touch "$ROOT/release"
-for _ in $(seq 200); do
+# sshd is never released: the trap must not wait for it to exit on its own.
+for _ in $(seq 50); do
     kill -0 "$epid" 2>/dev/null || break
     sleep 0.1
 done
 if kill -0 "$epid" 2>/dev/null; then
-    fail "SIGTERM: entrypoint still running"
+    fail "SIGTERM: entrypoint still running 5s later"
     kill -KILL "$epid" 2>/dev/null || true
 fi
 wait "$epid" 2>/dev/null || true
 epid=""
-[ "$(grep -c '^gefusion stop$' "$LOG" || true)" -eq 1 ] || fail "SIGTERM: gefusion stop not logged exactly once"
+for d in "${daemons[@]}"; do
+    if kill -0 "$d" 2>/dev/null; then fail "SIGTERM: daemon $d still running"; kill -KILL "$d"; fi
+done
+in_order '^geresourceprovider stopped$' '^gesystemmanager stopped$' || fail "SIGTERM: daemons not stopped in order: $(cat "$LOG")"
+! grep -q '^gefusion stop' "$LOG" || fail "SIGTERM: ran gefusion stop, which cannot find the daemons"
 
 if [ "$FAIL" -ne 0 ]; then echo FAILED; exit 1; fi
 echo "all cases passed"

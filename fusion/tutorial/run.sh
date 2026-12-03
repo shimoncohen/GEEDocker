@@ -29,12 +29,12 @@ xhost_revoke() {
 
 if [ "$ENTERYPOINT" -eq 1 ]; then
     trap xhost_revoke EXIT
-    docker run --rm -it --entrypoint /bin/bash --net host --env="DISPLAY" --privileged -v "$GEVOL/fusion:/gevol/fusion" -v "$TUTORIAL_SOURCE_VOLUME:/opt/google/share/tutorials/fusion" --name fusioncontainer fusiontutorial:v1
+    docker run --rm -it --entrypoint /bin/bash --env="DISPLAY" -v "$GEVOL/fusion:/gevol/fusion" -v "$TUTORIAL_SOURCE_VOLUME:/opt/google/share/tutorials/fusion" -v /tmp/.X11-unix:/tmp/.X11-unix:ro --name fusioncontainer fusiontutorial:v1
 else
     # The watcher outlives the script; ignore HUP so closing the terminal does not skip the revoke
     (
         trap '' HUP
-        if cid=$(docker run --rm -d --net host --env="DISPLAY" --privileged -v "$GEVOL/fusion:/gevol/fusion" -v "$TUTORIAL_SOURCE_VOLUME:/opt/google/share/tutorials/fusion" --name fusioncontainer fusiontutorial:v1); then
+        if cid=$(docker run --rm -d --env="DISPLAY" -v "$GEVOL/fusion:/gevol/fusion" -v "$TUTORIAL_SOURCE_VOLUME:/opt/google/share/tutorials/fusion" -v /tmp/.X11-unix:/tmp/.X11-unix:ro --name fusioncontainer fusiontutorial:v1); then
             docker wait "$cid" >/dev/null
         fi
         xhost_revoke

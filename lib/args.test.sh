@@ -139,11 +139,13 @@ echo secret >"$PW"
 # fusion/run.sh
 wire fusion/run.sh --entrypoint --gevol="$G"
 check_log "fusion entrypoint, gevol with a space" CALL-xhost CALL-xhost +si:localuser:root CALL-docker run --rm -it --entrypoint /bin/bash \
-    --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" --name fusioncontainer geefusion:v1 CALL-xhost -si:localuser:root
+    --env=DISPLAY -v "$G/fusion:/gevol/fusion" -v /tmp/.X11-unix:/tmp/.X11-unix:ro --name fusioncontainer geefusion:v1 \
+    CALL-xhost -si:localuser:root
 wire fusion/run.sh --gevol "$G" --entrypoint=1
 wait_for_call "fusion background" -si:localuser:root
 check_log "fusion background, space form, --entrypoint=1 ignored" CALL-xhost CALL-xhost +si:localuser:root CALL-docker run --rm \
-    --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" --name fusioncontainer geefusion:v1 CALL-xhost -si:localuser:root
+    --env=DISPLAY -v "$G/fusion:/gevol/fusion" -v /tmp/.X11-unix:/tmp/.X11-unix:ro --name fusioncontainer geefusion:v1 \
+    CALL-xhost -si:localuser:root
 wire fusion/run.sh --gevol=/nonexistent-parent/x
 check_exit "fusion missing-parent gevol" "No such path /nonexistent-parent/x"
 wire fusion/run.sh --gevol=
@@ -154,13 +156,13 @@ check_exit "fusion trailing --gevol" "No such path "
 # fusion/tutorial/run.sh
 wire fusion/tutorial/run.sh --entrypoint --gevol "$G" --tutorial_volume="$TUT"
 check_log "tutorial entrypoint, spaces in both volumes" CALL-xhost CALL-xhost +si:localuser:root CALL-docker run --rm -it --entrypoint /bin/bash \
-    --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" \
-    -v "$TUT:/opt/google/share/tutorials/fusion" --name fusioncontainer fusiontutorial:v1 CALL-xhost -si:localuser:root
+    --env=DISPLAY -v "$G/fusion:/gevol/fusion" -v "$TUT:/opt/google/share/tutorials/fusion" \
+    -v /tmp/.X11-unix:/tmp/.X11-unix:ro --name fusioncontainer fusiontutorial:v1 CALL-xhost -si:localuser:root
 wire fusion/tutorial/run.sh --tutorial_volume "$TUT" --gevol="$G"
 wait_for_call "tutorial background" -si:localuser:root
 check_log "tutorial background" CALL-xhost CALL-xhost +si:localuser:root CALL-docker run --rm -d \
-    --net host --env=DISPLAY --privileged -v "$G/fusion:/gevol/fusion" \
-    -v "$TUT:/opt/google/share/tutorials/fusion" --name fusioncontainer fusiontutorial:v1 \
+    --env=DISPLAY -v "$G/fusion:/gevol/fusion" -v "$TUT:/opt/google/share/tutorials/fusion" \
+    -v /tmp/.X11-unix:/tmp/.X11-unix:ro --name fusioncontainer fusiontutorial:v1 \
     CALL-docker wait "" CALL-xhost -si:localuser:root
 wire fusion/tutorial/run.sh --gevol="$G" --tutorial_volume=/nonexistent-parent/x
 check_exit "tutorial missing-parent tutorial_volume" "No such path /nonexistent-parent/x"

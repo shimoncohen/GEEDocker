@@ -14,10 +14,17 @@ install -d -m 700 /root/.ssh
 install -m 600 "$AUTHORIZED_KEYS_FILE" /root/.ssh/authorized_keys
 
 ##### handle termination signal #####
+# Not `gefusion stop`: it finds the daemons through /proc/<pid>/exe, which root cannot read for
+# gefusionuser's processes without CAP_SYS_PTRACE, so it kills nothing.
 function cleanup() {
     echo 'Stopping fusion service'
-    # Stop fusion service
-    /etc/init.d/gefusion stop
+    local name pid
+    for name in geresourceprovider gesystemmanager; do
+        pid=$(cat "/var/opt/google/run/$name.pid" 2>/dev/null) || continue
+        kill -TERM "$pid" 2>/dev/null || continue
+        for _ in $(seq 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.25; done
+    done
+    kill -TERM "$sshd_pid" 2>/dev/null || true
 }
 
 trap 'cleanup' SIGTERM
@@ -40,4 +47,7 @@ fi
 
 # Activate SSH
 ssh-keygen -A
-/usr/sbin/sshd -D
+# In the background: bash runs a trap only after the foreground command returns.
+/usr/sbin/sshd -D &
+sshd_pid=$!
+wait "$sshd_pid"

@@ -196,20 +196,53 @@ check_exit "server missing-parent gevol" "No such path /nonexistent-parent/x"
 # geeBuild/build.sh: relative sourcing from a foreign directory
 wire geeBuild/build.sh --tag v2
 check_log "build.sh, --tag v2" CALL-docker build --rm --build-arg TAG=v2 -t geebuild:v1 -f Dockerfile .
+wire geeBuild/build.sh
+check_log "build.sh, no tag adds no argument" CALL-docker build --rm -t geebuild:v1 -f Dockerfile .
+wire geeBuild/build.sh --tag "a b"
+check_log "build.sh, tag with a space is one argument" CALL-docker build --rm --build-arg "TAG=a b" -t geebuild:v1 -f Dockerfile .
 
-# runChain.sh: the three docker build argument lists (its other docker calls are logged as well)
-: >"$LOG"
-(cd "$ROOT" && PATH="$TMP/stubs:$PATH" bash runChain.sh --tag=v2 --test --tutorial >/dev/null 2>&1) || fail "runChain.sh exited $?"
-CHAIN_BUILDS=$(grep -c '^build$' "$LOG" || true)
-[ "$CHAIN_BUILDS" -eq 5 ] || fail "runChain: want 5 docker build calls, got $CHAIN_BUILDS"
-for want in \
-    "build --rm --build-arg TAG=v2 -t geebuild:v1 -f Dockerfile ." \
-    "build --rm --target test -t geetest:v1 --build-arg TAG=v2 ../geeBuild" \
-    "build --rm --no-cache -t fusiontutorial:v1 -f Dockerfile ."; do
-    # shellcheck disable=SC2086 # intentional splitting into the expected argument list
-    expected=$(printf '%s\n' CALL-docker $want)
-    grep -qzF "$expected"$'\n' "$LOG" || fail "runChain: no docker call [$want] in log"$'\n'"$(cat "$LOG")"
-done
-echo "ok: runChain.sh docker build argument lists"
+# run_chain <args...>: runs runChain.sh from the repo root with the stubs, logging every docker call.
+run_chain() {
+    : >"$LOG"
+    (cd "$ROOT" && PATH="$TMP/stubs:$PATH" bash runChain.sh "$@" >/dev/null 2>&1) || fail "runChain.sh $* exited $?"
+}
+
+# has_call <docker args...>: the log holds one docker call with exactly these arguments, one per line.
+has_call() {
+    local want
+    want=$'\n'"$(printf '%s\n' CALL-docker "$@")"$'\n'
+    [[ $'\n'"$(cat "$LOG")"$'\n' == *"$want"* ]] || fail "no docker call [$*] in log"$'\n'"$(cat "$LOG")"
+}
+
+# build_count <name> <want>: number of docker build calls in the log.
+build_count() {
+    local got
+    got=$(grep -c '^build$' "$LOG" || true)
+    [ "$got" -eq "$2" ] || fail "$1: want $2 docker build calls, got $got"
+}
+
+# runChain.sh: the docker build argument lists (its other docker calls are logged as well)
+run_chain --tag=v2 --test --tutorial
+build_count "runChain --tag=v2 --test --tutorial" 5
+has_call build --rm --build-arg TAG=v2 -t geebuild:v1 -f Dockerfile .
+has_call build --rm --target test -t geetest:v1 --build-arg TAG=v2 ../geeBuild
+has_call build --rm --no-cache -t fusiontutorial:v1 -f Dockerfile .
+echo "ok: runChain.sh --tag=v2 --test --tutorial docker build argument lists"
+
+run_chain --tag v2 --test
+build_count "runChain --tag v2 --test" 4
+has_call build --rm --build-arg TAG=v2 -t geebuild:v1 -f Dockerfile .
+has_call build --rm --target test -t geetest:v1 --build-arg TAG=v2 ../geeBuild
+echo "ok: runChain.sh --tag v2 --test"
+
+run_chain --test
+has_call build --rm -t geebuild:v1 -f Dockerfile .
+has_call build --rm --target test -t geetest:v1 ../geeBuild
+echo "ok: runChain.sh --test, no tag adds no argument"
+
+run_chain --tag "a b" --test
+has_call build --rm --build-arg "TAG=a b" -t geebuild:v1 -f Dockerfile .
+has_call build --rm --target test -t geetest:v1 --build-arg "TAG=a b" ../geeBuild
+echo "ok: runChain.sh --tag with a space is one argument"
 
 echo "all args tests passed"

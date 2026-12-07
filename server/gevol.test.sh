@@ -110,7 +110,7 @@ if ! echo "$RUN_TEXT_B" | grep -q -- "-v $GEVOL_B/data:/var/opt/google/pgsql/dat
 fi
 
 if [ "$FAIL" -ne 0 ]; then
-    echo "test_gevol.sh: FAILED"
+    echo "gevol.test.sh: FAILED"
     exit 1
 fi
-echo "test_gevol.sh: all cases passed"
+echo "gevol.test.sh: all cases passed"

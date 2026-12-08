@@ -126,6 +126,10 @@ jobs:
             [ "$(code)" = 401 ] || { echo "::error::/admin/ without credentials did not return 401"; docker logs smoke; exit 1; }
             [ "$(code -u geapacheuser:geeadmin)" = 401 ] || { echo "::error::upstream default password still accepted"; exit 1; }
             [ "$(code -u "geapacheuser:$(cat "$secrets/gee_admin_password")")" = 200 ] || { echo "::error::configured admin password rejected"; docker logs smoke; exit 1; }
+            start=$SECONDS
+            docker stop -t 30 smoke >/dev/null
+            [ $((SECONDS - start)) -lt 10 ] || { echo "::error::docker stop took $((SECONDS - start))s, so the entrypoint did not handle SIGTERM"; docker logs smoke; exit 1; }
+            docker logs smoke 2>&1 | grep -q '^Stopping gee server service$' || { echo "::error::entrypoint did not stop the server on SIGTERM"; docker logs smoke; exit 1; }
           else
             rc=0; docker run --rm --entrypoint bash "$NAME" -c 'compgen -G "/etc/ssh/ssh_host_*"' >/dev/null || rc=$?
             [ "$rc" = 1 ] || { echo "::error::image ships SSH host keys or the check failed (compgen exit $rc, expected 1)"; exit 1; }

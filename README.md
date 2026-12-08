@@ -12,6 +12,8 @@ The script runChain.sh accepts the following flags:
 * --test (runs the GEE unit tests in the `test` stage of geeBuild/Dockerfile; CI runs them before publishing the base)
 * --tutorial (for creating an additional fusion image with the tutorial files)
 
+`--help` prints the flags. An unknown flag exits with status 2, `--tag` needs a value (use `--tag=value` for one starting with `--`), and `--test` and `--tutorial` take no `=value`.
+
 ### Use prebuilt images:
 CI publishes images to GitHub Container Registry on every push to master:
 * `ghcr.io/shimoncohen/geebuild:<gee_tag>` (the compiled GEE base, rebuilt only when `geeBuild/` changes)
@@ -88,6 +90,7 @@ If an older `geefusion-ssh:v1` with root password login is present, `install.sh`
 
 # Running GEE
 
+Every script takes `--help`. An unknown flag exits with status 2, a flag that takes a value needs one (write `--name=value` for a value that starts with `--`), and flags without a value (`--entrypoint`, `--test`, `--tutorial`) take no `=value`.
 
 Start server:
 ```sh

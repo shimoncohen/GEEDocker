@@ -17,7 +17,7 @@ function cleanup() {
 	/etc/init.d/geserver stop
 }
 
-trap 'cleanup' SIGTERM
+trap 'cleanup; exit 0' SIGTERM
 
 #####
 
@@ -43,5 +43,6 @@ fi
 # Run server
 /etc/init.d/geserver start
 
-# Stay alive
-while true; do sleep 3; done
+# Stay alive. Bash defers a trap until a foreground command returns, so wait on a background sleep.
+sleep infinity &
+wait $!

@@ -185,6 +185,11 @@ check_log "server entrypoint and host" CALL-docker run --entrypoint /bin/bash -i
     -v "$TMP/g2/server:/gevol/server" \
     -v "$PW:/run/secrets/gee_admin_password:ro" -v "$TMP/g2/data:/var/opt/google/pgsql/data" \
     --name servercontainer -p 127.0.0.1:8081:80 geeserver:v1
+wire server/run.sh --gevol "$TMP/g2" --admin_password_file="$PW" --host "a b"
+check_log "server host with a space still reaches -h" CALL-docker run -d -h a b \
+    -v "$TMP/g2/server:/gevol/server" \
+    -v "$PW:/run/secrets/gee_admin_password:ro" -v "$TMP/g2/data:/var/opt/google/pgsql/data" \
+    --name servercontainer -p 127.0.0.1:8081:80 geeserver:v1
 wire server/run.sh --gevol="$TMP/g2" --admin_password_file "$PW" --entrypoint=1
 check_log "server detached, --entrypoint=1 ignored, no host" CALL-docker run -d \
     -v "$TMP/g2/server:/gevol/server" \
